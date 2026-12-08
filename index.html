@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sofia Alejandra Lopez | Finance Automation Portfolio</title>
+<meta name="claude:search" content="Interactive finance automation portfolio with demos of a client dashboard, a variance commentary review and a batch invoicing run. Visitors filter clients, approve drafted comments and simulate invoices. All data is fictional. Navy and teal design.">
+<style>
+:root{--navy:#0f2a43;--teal:#0f766e;--mint:#7fd6cf;--bg:#f2f6f9;--card:#fff;--line:#dde5ec;--muted:#52657a;--ink:#0f2a43}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h2,h3{margin:0 0 8px;line-height:1.2}main{max-width:1050px;margin:auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px}
+button[aria-pressed=true],.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{color:var(--muted)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}.grid .card{margin:0}
+.big{font-size:28px;font-weight:700}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.good{background:#e0f2e9;color:#146c43}.warn{background:#fff1cc;color:#7a5200}.bad{background:#fde4e4;color:#a41c1c}
+</style>
+</head>
+<body>
+<header style="background:var(--navy);color:#fff;padding:32px 20px">
+<div style="max-width:1010px;margin:auto">
+<h1>Sofia Alejandra Lopez</h1>
+<div style="color:var(--mint);font-weight:600">FP&amp;A &amp; Finance Operations · Automation &amp; AI</div>
+<p style="margin:8px 0 0">Interactive demos of finance tools I have built. <b>All clients and figures here are fictional</b>; the demos are simplified recreations.</p>
+</div>
+</header>
+<main>
+<nav class="row" style="margin-bottom:16px" aria-label="Projects">
+<button data-view="dash" aria-pressed="true">Client dashboard</button>
+<button data-view="var" aria-pressed="false">Variance review</button>
+<button data-view="inv" aria-pressed="false">Batch invoicing</button>
+</nav>
+
+<section id="dash">
+<div class="card"><h2>CFO client portfolio dashboard</h2>
+<div><b>Problem:</b> monthly models and results presentations were assembled by hand from accounting data.<br><b>Solution:</b> a QuickBooks-integrated reporting tool built with Google Apps Script and AI-assisted development.<br><b>Result:</b> reporting prep went from 4 hours to 10 minutes per client.</div></div>
+<div class="grid" id="kpis"></div>
+<div class="card"><div class="row" id="filters" style="margin-bottom:10px"></div>
+<div class="scroll"><table><thead><tr><th>Client (demo data)</th><th>Monthly revenue</th><th>Gross margin</th><th>Operating margin</th><th>Cash</th><th>Status</th></tr></thead><tbody id="clients"></tbody></table></div>
+<p class="muted">Select a client to see its revenue trend.</p></div>
+<div class="card" id="detail" aria-live="polite"></div>
+</section>
+
+<section id="var" hidden>
+<div class="card"><h2>Variance commentary with human review</h2>
+<div><b>Problem:</b> variance explanations and reconciliation notes were written manually.<br><b>Solution:</b> Claude AI drafts them; a person validates every output before delivery.<br><b>Result:</b> daily work went from 4 hours to 10 minutes.</div>
+<p class="muted">This demo uses pre-written drafts. No AI model runs on this page.</p></div>
+<div id="lines"></div>
+<div class="card"><b id="approved" aria-live="polite"></b></div>
+</section>
+
+<section id="inv" hidden>
+<div class="card"><h2>Batch invoicing and collection emails</h2>
+<div><b>Problem:</b> preparing and sending invoices took 3 hours per client.<br><b>Solution:</b> a Python automation that generates invoices and emails.<br><b>Result:</b> under 5 seconds for 30+ invoices.</div>
+<p class="muted">Simulation with fictional invoices. Nothing is sent.</p>
+<div class="row"><button class="primary" id="run">Generate 32 invoices</button><b id="progress" aria-live="polite"></b></div></div>
+<div class="card" id="invcard" hidden><div class="scroll" style="max-height:320px;overflow:auto"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Email</th></tr></thead><tbody id="invoices"></tbody></table></div></div>
+</section>
+
+<div class="card"><h3>Let's talk</h3>Open to remote roles in FP&amp;A, finance operations and finance automation.<br>sofiale98x@gmail.com · <a href="https://www.linkedin.com/in/sofia-alejandra-lopez-09358411a/">LinkedIn</a></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const data=[['Client A','Services',120000,48,18,210000,'Healthy'],['Client B','Manufacturing',340000,22,7,95000,'Watch'],['Client C','Retail',76000,41,-3,38000,'At risk'],['Client D','Healthcare',58000,67,21,87000,'Healthy'],['Client E','Construction',510000,29,9,160000,'Watch'],['Client F','Technology',145000,58,14,305000,'Healthy']];
+const cls={Healthy:'good',Watch:'warn','At risk':'bad'};let filter='All',picked='Client A';
+function dash(){
+ const list=data.filter(d=>filter==='All'||d[6]===filter);
+ if(!list.some(d=>d[0]===picked))picked=list[0][0];
+ const rev=list.reduce((a,d)=>a+d[2],0);
+ $('#kpis').innerHTML=[['Clients',list.length],['Monthly revenue',money(rev)],['Weighted gross margin',(list.reduce((a,d)=>a+d[2]*d[3],0)/rev).toFixed(1)+'%'],['Cash on hand',money(list.reduce((a,d)=>a+d[5],0))]].map(k=>`<div class="card"><div class="muted">${k[0]}</div><div class="big">${k[1]}</div></div>`).join('');
+ $('#filters').innerHTML=['All','Healthy','Watch','At risk'].map(f=>`<button data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('');
+ $('#clients').innerHTML=list.map(d=>`<tr><td><button data-c="${d[0]}" aria-pressed="${d[0]===picked}">${d[0]}</button> <span class="muted">${d[1]}</span></td><td>${money(d[2])}</td><td>${d[3]}%</td><td>${d[4]}%</td><td>${money(d[5])}</td><td><span class="tag ${cls[d[6]]}">${d[6]}</span></td></tr>`).join('');
+ const d=data.find(x=>x[0]===picked),f=d[6]==='At risk'?[1.22,1.18,1.12,1.09,1.03,1]:[.86,.9,.88,.95,.97,1],vals=f.map(x=>x*d[2]),max=Math.max(...vals);
+ $('#detail').innerHTML=`<h3>${d[0]}: last 6 months of revenue</h3><div style="display:flex;gap:10px;align-items:flex-end;height:190px">${vals.map((v,i)=>`<div style="flex:1;text-align:center;min-width:0"><div style="font-size:11px">${'$'+Math.round(v/1000)+'K'}</div><div style="height:${v/max*140}px;background:var(--teal);border-radius:6px 6px 0 0"></div><div class="muted">${['Jun','Jul','Aug','Sep','Oct','Nov'][i]}</div></div>`).join('')}</div>`;
+}
+const vars=[['Revenue',200000,224000,'Revenue is $24,000 (12.0%) above budget, driven by higher service volume. Confirm whether any of it is one-time.'],['Cost of goods sold',90000,104000,'COGS is $14,000 (15.6%) above budget. It grew faster than revenue, so review supplier pricing and overtime.'],['Operating expenses',60000,55500,'Operating expenses are $4,500 (7.5%) below budget, mainly from deferred hiring. Expect it to reverse.']];
+const ok=new Set();
+function count(){$('#approved').textContent=`${ok.size} of ${vars.length} comments approved. ${ok.size===vars.length?'Package ready for CFO review.':'Nothing reaches the client until each one is approved.'}`}
+$('#lines').innerHTML=vars.map((v,i)=>`<div class="card"><h3>${v[0]}</h3><div class="muted">Budget ${money(v[1])} · Actual ${money(v[2])}</div><div class="row" style="margin-top:8px"><button data-draft="${i}">Draft commentary</button></div><div id="d${i}" hidden style="margin-top:10px"><label for="t${i}">Draft (editable)</label><textarea id="t${i}" rows="3" style="width:100%;font:inherit;padding:8px">${v[3]}</textarea><button data-ok="${i}" aria-pressed="false">Approve</button></div></div>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+ if(s.view){['dash','var','inv'].forEach(v=>$('#'+v).hidden=v!==s.view);document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-pressed',n===b))}
+ if(s.f){filter=s.f;dash()} if(s.c){picked=s.c;dash()}
+ if(s.draft)$('#d'+s.draft).hidden=false;
+ if(s.ok){ok.add(s.ok);b.textContent='Approved';b.setAttribute('aria-pressed','true');count()}
+});
+document.addEventListener('input',e=>{const i=e.target.id.slice(1);if(e.target.tagName==='TEXTAREA'&&ok.delete(i)){const b=$(`[data-ok="${i}"]`);b.textContent='Approve';b.setAttribute('aria-pressed','false');count()}});
+$('#run').onclick=()=>{const t=performance.now();$('#invoices').innerHTML=Array.from({length:32},(_,i)=>`<tr><td>INV-${1001+i}</td><td>Demo customer ${i%8+1}</td><td>${money(450+(i*737)%4200)}</td><td><span class="tag good">Drafted</span></td></tr>`).join('');$('#invcard').hidden=false;$('#progress').textContent=`32 invoices and emails drafted in ${((performance.now()-t)/1000).toFixed(3)} s (simulation)`};
+dash();count();
+</script>
+</body>
+</html>
