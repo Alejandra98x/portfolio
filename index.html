@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sofia Alejandra Lopez | Finance Automation Portfolio</title>
-<meta name="claude:search" content="Interactive finance automation portfolio with demos of a CFO client portal with admin, staff and client roles, a variance commentary review and a batch invoicing run. Visitors switch roles, open client dashboards, approve drafted comments and simulate invoices. All data is fictional. Navy and teal design.">
+<meta name="claude:search" content="Interactive finance automation portfolio with demos of a CFO client portal with admin, staff and client roles, a variance commentary review and an invoice generator. Visitors switch roles, open client dashboards, approve drafted comments and simulate invoices. All data is fictional. Navy and teal design.">
 <style>
 :root{--navy:#0f2a43;--teal:#0f766e;--mint:#7fd6cf;--bg:#f2f6f9;--card:#fff;--line:#dde5ec;--muted:#52657a;--ink:#0f2a43}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -31,7 +31,7 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-spac
 <nav class="row" style="margin-bottom:16px" aria-label="Projects">
 <button data-view="dash" aria-pressed="true">Client portal</button>
 <button data-view="var" aria-pressed="false">Variance review</button>
-<button data-view="inv" aria-pressed="false">Batch invoicing</button>
+<button data-view="inv" aria-pressed="false">Invoice generator</button>
 </nav>
 
 <section id="dash">
@@ -64,11 +64,17 @@ input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius
 </section>
 
 <section id="inv" hidden>
-<div class="card"><h2>Batch invoicing and collection emails</h2>
-<div><b>Problem:</b> preparing and sending invoices took 3 hours per client.<br><b>Solution:</b> a Python automation that generates invoices and emails.<br><b>Result:</b> under 5 seconds for 30+ invoices.</div>
-<p class="muted">Simulation with fictional invoices. Nothing is sent.</p>
-<div class="row"><button class="primary" id="run">Generate 32 invoices</button><b id="progress" aria-live="polite"></b></div></div>
-<div class="card" id="invcard" hidden><div class="scroll" style="max-height:320px;overflow:auto"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Email</th></tr></thead><tbody id="invoices"></tbody></table></div></div>
+<div class="card"><h2>Invoice generator from a data table</h2>
+<div><b>Problem:</b> invoices for produce shipments were assembled one at a time in separate templates, repeating customer, PO, container and terms by hand.<br><b>Solution:</b> one data table (a row per invoice line) feeds invoice templates by product type. Totals, due dates and box counts are calculated, and incomplete records are flagged before anything goes out.<br><span class="muted">Fictional exporter, customers, addresses, containers and prices. Nothing is sent or saved.</span></div></div>
+<style>
+.invw{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.invl{flex:1 1 420px;min-width:0}.invp{flex:1 1 420px;min-width:0}
+.paper{background:#fff;border:1px solid var(--line);border-radius:6px;padding:22px;font-size:13px}
+.paper td,.paper th{white-space:normal;padding:6px}.paper input{width:90px;min-height:32px;padding:4px}
+.tot{font-weight:700;border-top:2px solid var(--ink)}
+</style>
+<div class="card"><div class="row"><button class="primary" id="run">Generate all invoices</button><span class="row" id="tf"></span><b id="progress" aria-live="polite"></b></div><div id="sum" class="muted" style="margin-top:6px" aria-live="polite"></div></div>
+<div class="invw"><div class="card invl"><div class="scroll"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Type</th><th>Boxes</th><th>Total</th><th>Due</th><th>Status</th></tr></thead><tbody id="invlist"></tbody></table></div></div>
+<div class="card invp" id="invprev" aria-live="polite"></div></div>
 </section>
 
 <div class="card"><h3>Let's talk</h3>Open to remote roles in FP&amp;A, finance operations and finance automation.<br>sofiale98x@gmail.com · <a href="https://www.linkedin.com/in/sofia-alejandra-lopez-09358411a/">LinkedIn</a></div>
@@ -109,20 +115,41 @@ function portal(){
  $('#pane').innerHTML=h}
 const esc=t=>t.replace(/[&<>"]/g,m=>'&#'+m.charCodeAt(0)+';');
 document.addEventListener('submit',e=>{e.preventDefault();const r=$('#urole').value;users.push([$('#uname').value,r==='Client'?'Client A':'',r]);portal()});
-document.addEventListener('change',e=>{if(e.target.dataset.task){tasks[e.target.dataset.task][2]=e.target.checked}});
+document.addEventListener('change',e=>{const D=e.target.dataset;if(D.iq!==undefined||D.ip!==undefined){const l=INV[isel].L[+(D.iq??D.ip)],x=Math.max(0,+e.target.value||0);if(D.iq!==undefined)l[1]=x;else l[2]=x;delete INVS[INV[isel].n];inv();return}if(e.target.dataset.task){tasks[e.target.dataset.task][2]=e.target.checked}});
+
+const INV=[
+{n:'DEMO-2601',t:'BANANA',c:'Customer A',a:'100 Sample Ave, Demo City, ST 00000',at:'Accounts Payable',tel:'1-555-010-0101',d:'2026-03-13',terms:10,po:'PO-100201',ct:'DEMO1000001',L:[['CONVENTIONAL',960,16.58]],fr:0,tf:0},
+{n:'DEMO-2602',t:'BANANA',c:'Customer A',a:'100 Sample Ave, Demo City, ST 00000',at:'Accounts Payable',tel:'1-555-010-0101',d:'2026-03-13',terms:10,po:'PO-100202',ct:'',L:[['CONVENTIONAL',624,16.8],['SINGLES',108,19.65]],fr:0,tf:0},
+{n:'DEMO-2603',t:'BANANA',c:'Customer B',a:'200 Example Blvd, Sample Town, ST 11111',at:'Receiving',tel:'1-555-010-0202',d:'2026-03-13',terms:30,po:'PO-100203',ct:'DEMO2000002',L:[['CONVENTIONAL',960,16.58],['ORGANICS',48,22.1]],fr:350,tf:0},
+{n:'DEMO-2604',t:'BANANA',c:'Customer B',a:'200 Example Blvd, Sample Town, ST 11111',at:'Receiving',tel:'1-555-010-0202',d:'2026-03-14',terms:30,po:'',ct:'DEMO2000003',L:[['QUAD PACK',108,19.65],['SECOND',60,11.4]],fr:0,tf:0},
+{n:'DEMO-2605',t:'INGREDIENTS',c:'Customer C',a:'300 Placeholder Rd, Test City, ST 22222',at:'Accounts Payable',tel:'1-555-010-0303',d:'2026-03-15',terms:15,po:'PO-100205',ct:'DEMO3000004',L:[['PUREE 20 KG',400,38.5],['FROZEN SLICES',200,27.25]],fr:420,tf:180},
+{n:'DEMO-2606',t:'INGREDIENTS',c:'Customer C',a:'300 Placeholder Rd, Test City, ST 22222',at:'Accounts Payable',tel:'1-555-010-0303',d:'2026-03-16',terms:15,po:'PO-100206',ct:'DEMO3000005',L:[['PUREE 20 KG',800,38.5]],fr:0,tf:0}];
+const INVS={};let itype='All',isel=0;
+const m2=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+const iSub=v=>v.L.reduce((a,l)=>a+l[1]*l[2],0),iTot=v=>iSub(v)+v.fr+v.tf,iBox=v=>v.L.reduce((a,l)=>a+l[1],0);
+const iDue=v=>{const x=new Date(v.d+'T00:00:00');x.setDate(x.getDate()+v.terms);return x.toISOString().slice(0,10)};
+const iFlags=v=>[!v.po&&'Missing PO number',!v.ct&&'No container number'].filter(Boolean);
+const iEsc=t=>String(t).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
+function inv(){
+ const list=INV.map((v,i)=>[v,i]).filter(x=>itype==='All'||x[0].t===itype);
+ if(!list.some(x=>x[1]===isel))isel=list.length?list[0][1]:0;
+ $('#tf').innerHTML=['All','BANANA','INGREDIENTS'].map(x=>btn('itype',x,x===itype)).join('');
+ $('#invlist').innerHTML=list.map(([v,i])=>{const f=iFlags(v),st=INVS[v.n]||(f.length?'Needs review':'Ready');return `<tr><td><button data-isel="${i}" aria-pressed="${i===isel}">${v.n}</button></td><td>${v.c}</td><td>${v.t}</td><td>${iBox(v)}</td><td>${m2(iTot(v))}</td><td>${iDue(v)}</td><td><span class="tag ${st==='Generated'?'good':st==='Ready'?'':'warn'}">${st}</span></td></tr>`}).join('');
+ const v=INV[isel],f=iFlags(v);
+ $('#invprev').innerHTML=`<h3>${v.t} invoice template</h3><div class="paper"><b>DEMO FRUIT EXPORTS</b> <span class="muted">(fictional)</span><table><tr><td><b>SOLD TO</b><br>${v.c}</td><td><b>SHIPPED TO</b><br>${v.a}</td></tr><tr><td><b>INVOICE NO</b> ${v.n}<br><b>DATE</b> ${v.d}<br><b>TERMS</b> NET ${v.terms} DAYS · due ${iDue(v)}</td><td><b>ATTENTION</b> ${v.at}<br><b>TEL</b> ${v.tel}</td></tr></table><div class="scroll"><table><tr><th>QTY</th><th>DESCRIPTION</th><th>UNIT PRICE</th><th>TOTAL</th></tr>${v.L.map((l,j)=>`<tr><td><input type="number" min="0" aria-label="Quantity line ${j+1}" data-iq="${j}" value="${l[1]}"></td><td>${l[0]}</td><td><input type="number" min="0" step="0.01" aria-label="Unit price line ${j+1}" data-ip="${j}" value="${l[2]}"></td><td>${m2(l[1]*l[2])}</td></tr>`).join('')}${v.tf?`<tr><td></td><td>TARIFF</td><td></td><td>${m2(v.tf)}</td></tr>`:''}${v.fr?`<tr><td></td><td>FREIGHT</td><td></td><td>${m2(v.fr)}</td></tr>`:''}<tr class="tot"><td></td><td>TOTAL USD</td><td></td><td>${m2(iTot(v))}</td></tr></table></div><p><b>CONTAINER</b> ${v.ct||'—'} · <b>PO</b> ${v.po||'—'} · <b>TOTAL BOXES</b> ${iBox(v)}</p><p class="muted">Standard trust and collection terms for perishable commodities would print here.</p></div>${f.length?`<p class="down" role="alert">Review before sending: ${f.join(', ')}.</p>`:'<p class="up">All required fields present.</p>'}<p class="muted">Edit quantity or price and the totals recalculate.</p>`}
 const vars=[['Revenue',200000,224000,'Revenue is $24,000 (12.0%) above budget, driven by higher service volume. Confirm whether any of it is one-time.'],['Cost of goods sold',90000,104000,'COGS is $14,000 (15.6%) above budget. It grew faster than revenue, so review supplier pricing and overtime.'],['Operating expenses',60000,55500,'Operating expenses are $4,500 (7.5%) below budget, mainly from deferred hiring. Expect it to reverse.']];
 const ok=new Set();
 function count(){$('#approved').textContent=`${ok.size} of ${vars.length} comments approved. ${ok.size===vars.length?'Package ready for CFO review.':'Nothing reaches the client until each one is approved.'}`}
 $('#lines').innerHTML=vars.map((v,i)=>`<div class="card"><h3>${v[0]}</h3><div class="muted">Budget ${money(v[1])} · Actual ${money(v[2])}</div><div class="row" style="margin-top:8px"><button data-draft="${i}">Draft commentary</button></div><div id="d${i}" hidden style="margin-top:10px"><label for="t${i}">Draft (editable)</label><textarea id="t${i}" rows="3" style="width:100%;font:inherit;padding:8px">${v[3]}</textarea><button data-ok="${i}" aria-pressed="false">Approve</button></div></div>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
  if(s.view){['dash','var','inv'].forEach(v=>$('#'+v).hidden=v!==s.view);document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-pressed',n===b))}
- if(s.role){role=s.role;page='Overview';tab='Dashboard';portal()} if(s.go){page=s.go;portal()} if(s.f){status=s.f;portal()} if(s.c){cur=+s.c;page='Client';tab='Dashboard';portal()} if(s.tab){tab=s.tab;portal()} if(s.sync){synced='just now';portal()}
+ if(s.role){role=s.role;page='Overview';tab='Dashboard';portal()} if(s.go){page=s.go;portal()} if(s.itype){itype=s.itype;inv()} if(s.isel){isel=+s.isel;inv()} if(s.f){status=s.f;portal()} if(s.c){cur=+s.c;page='Client';tab='Dashboard';portal()} if(s.tab){tab=s.tab;portal()} if(s.sync){synced='just now';portal()}
  if(s.draft)$('#d'+s.draft).hidden=false;
  if(s.ok){ok.add(s.ok);b.textContent='Approved';b.setAttribute('aria-pressed','true');count()}
 });
 document.addEventListener('input',e=>{const i=e.target.id.slice(1);if(e.target.tagName==='TEXTAREA'&&ok.delete(i)){const b=$(`[data-ok="${i}"]`);b.textContent='Approve';b.setAttribute('aria-pressed','false');count()}});
-$('#run').onclick=()=>{const t=performance.now();$('#invoices').innerHTML=Array.from({length:32},(_,i)=>`<tr><td>INV-${1001+i}</td><td>Demo customer ${i%8+1}</td><td>${money(450+(i*737)%4200)}</td><td><span class="tag good">Drafted</span></td></tr>`).join('');$('#invcard').hidden=false;$('#progress').textContent=`32 invoices and emails drafted in ${((performance.now()-t)/1000).toFixed(3)} s (simulation)`};
-portal();count();
+$('#run').onclick=()=>{const t=performance.now();let ok=0,rev=0;INV.forEach(v=>{if(iFlags(v).length){INVS[v.n]='Needs review';rev++}else{INVS[v.n]='Generated';ok++}});inv();const ms=performance.now()-t;$('#progress').textContent=`${INV.length} invoices processed in ${(ms/1000).toFixed(3)} s (simulation)`;$('#sum').textContent=`${ok} generated, ${rev} held for review. Total billed: ${m2(INV.reduce((a,v)=>a+iTot(v),0))} across ${INV.reduce((a,v)=>a+iBox(v),0)} boxes.`};
+portal();count();inv();
 </script>
 </body>
 </html>
