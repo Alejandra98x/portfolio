@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sofia Alejandra Lopez | Finance Automation Portfolio</title>
-<meta name="claude:search" content="Interactive finance automation portfolio with demos of a client dashboard, a variance commentary review and a batch invoicing run. Visitors filter clients, approve drafted comments and simulate invoices. All data is fictional. Navy and teal design.">
+<meta name="claude:search" content="Interactive finance automation portfolio with demos of a CFO client portal with admin, staff and client roles, a variance commentary review and a batch invoicing run. Visitors switch roles, open client dashboards, approve drafted comments and simulate invoices. All data is fictional. Navy and teal design.">
 <style>
 :root{--navy:#0f2a43;--teal:#0f766e;--mint:#7fd6cf;--bg:#f2f6f9;--card:#fff;--line:#dde5ec;--muted:#52657a;--ink:#0f2a43}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -29,19 +29,30 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-spac
 </header>
 <main>
 <nav class="row" style="margin-bottom:16px" aria-label="Projects">
-<button data-view="dash" aria-pressed="true">Client dashboard</button>
+<button data-view="dash" aria-pressed="true">Client portal</button>
 <button data-view="var" aria-pressed="false">Variance review</button>
 <button data-view="inv" aria-pressed="false">Batch invoicing</button>
 </nav>
 
 <section id="dash">
-<div class="card"><h2>CFO client portfolio dashboard</h2>
-<div><b>Problem:</b> monthly models and results presentations were assembled by hand from accounting data.<br><b>Solution:</b> a QuickBooks-integrated reporting tool built with Google Apps Script and AI-assisted development.<br><b>Result:</b> reporting prep went from 4 hours to 10 minutes per client.</div></div>
-<div class="grid" id="kpis"></div>
-<div class="card"><div class="row" id="filters" style="margin-bottom:10px"></div>
-<div class="scroll"><table><thead><tr><th>Client (demo data)</th><th>Monthly revenue</th><th>Gross margin</th><th>Operating margin</th><th>Cash</th><th>Status</th></tr></thead><tbody id="clients"></tbody></table></div>
-<p class="muted">Select a client to see its revenue trend.</p></div>
-<div class="card" id="detail" aria-live="polite"></div>
+<div class="card"><h2>CFO client portal</h2>
+<div>A secure portal where each client's Google Sheet becomes a live dashboard, with separate access for admins, staff and clients. Built with AI-assisted development on Cloudflare Pages and Supabase (database, logins, row-level security).<br><span class="muted">Demo with a fictional firm and invented data. Sync, invitations and refresh are simulated.</span></div>
+<div class="row" style="margin-top:10px"><b>View as:</b><span class="row" id="roles"></span></div></div>
+<style>
+.portal{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.side{flex:1 1 170px;background:#17324d;padding:14px;display:flex;flex-direction:column;gap:6px}
+.side button{background:transparent;color:#fff;border-color:transparent;text-align:left}
+.side button[aria-pressed=true]{background:#2c4a68;border-color:#7fd6cf}
+.pane{flex:999 1 520px;min-width:0;padding:16px}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;min-height:40px}
+.up{color:#146c43}.down{color:#a41c1c}
+</style>
+<div class="portal"><div class="side" id="menu"></div><div class="pane" id="pane" aria-live="polite"></div></div>
+<div class="card"><h3>How it works</h3><div class="grid" style="margin:0">
+<div class="card"><b>1. Sign-in</b><br>Email and password with roles: admin, staff, client.</div>
+<div class="card"><b>2. Access rules</b><br>The database itself limits clients to their own company's rows.</div>
+<div class="card"><b>3. Server functions</b><br>Read Google Sheets (read-only), so keys never reach the browser.</div>
+<div class="card"><b>4. Next</b><br>QuickBooks Online sync (in progress).</div></div></div>
 </section>
 
 <section id="var" hidden>
@@ -64,31 +75,54 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-spac
 </main>
 <script>
 const $=s=>document.querySelector(s),money=n=>'$'+Math.round(n).toLocaleString('en-US');
-const data=[['Client A','Services',120000,48,18,210000,'Healthy'],['Client B','Manufacturing',340000,22,7,95000,'Watch'],['Client C','Retail',76000,41,-3,38000,'At risk'],['Client D','Healthcare',58000,67,21,87000,'Healthy'],['Client E','Construction',510000,29,9,160000,'Watch'],['Client F','Technology',145000,58,14,305000,'Healthy']];
-const cls={Healthy:'good',Watch:'warn','At risk':'bad'};let filter='All',picked='Client A';
-function dash(){
- const list=data.filter(d=>filter==='All'||d[6]===filter);
- if(!list.some(d=>d[0]===picked))picked=list[0][0];
- const rev=list.reduce((a,d)=>a+d[2],0);
- $('#kpis').innerHTML=[['Clients',list.length],['Monthly revenue',money(rev)],['Weighted gross margin',(list.reduce((a,d)=>a+d[2]*d[3],0)/rev).toFixed(1)+'%'],['Cash on hand',money(list.reduce((a,d)=>a+d[5],0))]].map(k=>`<div class="card"><div class="muted">${k[0]}</div><div class="big">${k[1]}</div></div>`).join('');
- $('#filters').innerHTML=['All','Healthy','Watch','At risk'].map(f=>`<button data-f="${f}" aria-pressed="${f===filter}">${f}</button>`).join('');
- $('#clients').innerHTML=list.map(d=>`<tr><td><button data-c="${d[0]}" aria-pressed="${d[0]===picked}">${d[0]}</button> <span class="muted">${d[1]}</span></td><td>${money(d[2])}</td><td>${d[3]}%</td><td>${d[4]}%</td><td>${money(d[5])}</td><td><span class="tag ${cls[d[6]]}">${d[6]}</span></td></tr>`).join('');
- const d=data.find(x=>x[0]===picked),f=d[6]==='At risk'?[1.22,1.18,1.12,1.09,1.03,1]:[.86,.9,.88,.95,.97,1],vals=f.map(x=>x*d[2]),max=Math.max(...vals);
- $('#detail').innerHTML=`<h3>${d[0]}: last 6 months of revenue</h3><div style="display:flex;gap:10px;align-items:flex-end;height:190px">${vals.map((v,i)=>`<div style="flex:1;text-align:center;min-width:0"><div style="font-size:11px">${'$'+Math.round(v/1000)+'K'}</div><div style="height:${v/max*140}px;background:var(--teal);border-radius:6px 6px 0 0"></div><div class="muted">${['Jun','Jul','Aug','Sep','Oct','Nov'][i]}</div></div>`).join('')}</div>`;
-}
+const C=[
+{n:'Client A',i:'Professional services',rev:[96,101,99,108,112,118],gm:52,om:18,cash:210,dso:31,fee:2500,st:'Healthy'},
+{n:'Client B',i:'Manufacturing',rev:[310,298,325,331,336,340],gm:22,om:7,cash:95,dso:58,fee:4000,st:'Watch'},
+{n:'Client C',i:'Retail',rev:[93,90,85,83,78,76],gm:41,om:-3,cash:38,dso:44,fee:1800,st:'Critical'},
+{n:'Client D',i:'Healthcare',rev:[50,52,51,55,56,58],gm:67,om:21,cash:87,dso:12,fee:1500,st:'Healthy'}];
+const cl={Healthy:'good',Watch:'warn',Critical:'bad'},MO=['Jun','Jul','Aug','Sep','Oct','Nov'];
+let role='Admin',page='Overview',cur=0,tab='Dashboard',status='All',synced='this morning';
+let users=[['Demo Admin','','Admin'],['Demo Analyst','','Staff'],['Demo Owner','Client A','Client']];
+const tasks=[['Close November books','Client A',true],['Review working capital','Client B',false],['Cash flow forecast','Client C',false],['Send monthly package','Client D',false]];
+const sops=[['Month-end close','Reconcile banks, review P&L and balance sheet, save the report version.'],['Onboard a client','Create the client, link the Google Sheet, preview as client, send the invite.'],['Remove access','Open Access, check last sign-in, remove the user.']];
+const k=(l,v,x='')=>`<div class="card"><div class="muted">${l}</div><div class="big">${v}</div><div>${x}</div></div>`,K=n=>'$'+n.toLocaleString('en-US')+'K';
+const btn=(a,v,on,t=v)=>`<button data-${a}="${v}" aria-pressed="${on}">${t}</button>`;
+function clientView(){const c=C[cur],r=c.rev,last=r[5],chg=((last/r[4]-1)*100).toFixed(1),cogs=Math.round(last*(1-c.gm/100)),op=Math.round(last*c.om/100),max=Math.max(...r);
+ let h=`${role!=='Client'?'<button data-go="Clients">← Clients</button>':''}<h2 style="margin-top:10px">${c.n}</h2><p class="muted">${c.i}</p><div class="row">${['Dashboard','Reports',...(role!=='Client'?['Tasks']:[])].map(t=>btn('tab',t,t===tab)).join('')}</div><div class="row" style="margin:12px 0"><span class="muted">Sample Google Sheet · refreshed ${synced}</span><button class="primary" data-sync="1">Refresh now</button></div>`;
+ if(tab==='Dashboard')h+=`<div class="grid">${k('Revenue · Nov',K(last),`<span class="${chg<0?'down':'up'}">${chg<0?'▼':'▲'} ${Math.abs(chg)}% vs Oct</span>`)}${k('Gross margin',c.gm+'%')}${k('Operating income',(op<0?'-':'')+K(Math.abs(op)),c.om+'% margin')}${k('Cash',K(c.cash))}${k('DSO',c.dso+' days')}</div><div class="card"><h3>Revenue, last 6 months</h3><div style="display:flex;gap:10px;align-items:flex-end;height:180px">${r.map((v,i)=>`<div style="flex:1;min-width:0;text-align:center"><div style="font-size:11px">${K(v)}</div><div style="height:${v/max*130}px;background:var(--teal);border-radius:6px 6px 0 0"></div><div class="muted">${MO[i]}</div></div>`).join('')}</div></div>`;
+ else if(tab==='Reports'){const f=n=>n<0?`<span class="down">(${K(-n)})</span>`:K(n);h+=`<div class="scroll"><table><tr><th>P&amp;L · November</th><th>Amount</th></tr>${[['Revenue',last],['Cost of goods sold',cogs],['Gross profit',last-cogs],['Operating expenses',last-cogs-op],['Operating income',op]].map(x=>`<tr><td>${x[0]}</td><td>${f(x[1])}</td></tr>`).join('')}</table></div>`}
+ else h+=taskList(c.n);
+ return h}
+const taskList=only=>tasks.map((t,i)=>!only||t[1]===only?`<label style="display:block;padding:8px 0"><input type="checkbox" data-task="${i}" ${t[2]?'checked':''} style="min-height:0"> ${t[0]} <span class="muted">· ${t[1]}</span></label>`:'').join('');
+function portal(){
+ const pages=role==='Client'?['My company']:['Overview','Clients',...(role==='Admin'?['Access']:[]),'Team tasks','Automation SOPs'];
+ if(role==='Client'){page='My company';cur=0;if(tab==='Tasks')tab='Dashboard'}else if(!pages.includes(page)&&page!=='Client')page='Overview';
+ $('#roles').innerHTML=['Admin','Staff','Client'].map(r=>btn('role',r,r===role)).join('');
+ $('#menu').innerHTML='<b style="color:#7fd6cf;padding:6px">DEMO CFO PORTAL</b>'+pages.map(p=>btn('go',p,p===page||(page==='Client'&&p==='Clients'))).join('');
+ let h='';
+ if(page==='Overview'||page==='Clients'){const l=C.filter(c=>status==='All'||c.st===status);
+  h=`<h2>${page}</h2>`+(page==='Overview'?`<div class="grid">${k('Active clients',C.length)}${k('Monthly fees',money(C.reduce((a,c)=>a+c.fee,0)))}${k('Open team tasks',tasks.filter(t=>!t[2]).length)}${k('At-risk clients',C.filter(c=>c.st==='Critical').length)}</div>`:'')+`<div class="row">${['All','Healthy','Watch','Critical'].map(x=>btn('f',x,x===status)).join('')}</div><div class="scroll"><table><tr><th>Client</th><th>Revenue · Nov</th><th>Gross margin</th><th>Cash</th><th>Status</th></tr>${l.map(c=>`<tr><td><button data-c="${C.indexOf(c)}">${c.n}</button></td><td>${K(c.rev[5])}</td><td>${c.gm}%</td><td>${K(c.cash)}</td><td><span class="tag ${cl[c.st]}">${c.st}</span></td></tr>`).join('')}</table></div>`}
+ else if(page==='Client'||page==='My company')h=clientView();
+ else if(page==='Access')h=`<h2>Access</h2><form id="invite" class="row"><label>Name <input id="uname" required></label><label>Role <select id="urole"><option>Staff</option><option>Admin</option><option>Client</option></select></label><button class="primary">Send invitation (demo)</button></form><div class="scroll"><table><tr><th>User</th><th>Company</th><th>Role</th></tr>${users.map(u=>`<tr><td>${esc(u[0])}</td><td>${u[1]||'—'}</td><td>${u[2]}</td></tr>`).join('')}</table></div>`;
+ else if(page==='Team tasks')h='<h2>Team tasks</h2>'+taskList();
+ else h='<h2>Automation SOPs</h2>'+sops.map(x=>`<details class="card"><summary><b>${x[0]}</b></summary>${x[1]}</details>`).join('');
+ $('#pane').innerHTML=h}
+const esc=t=>t.replace(/[&<>"]/g,m=>'&#'+m.charCodeAt(0)+';');
+document.addEventListener('submit',e=>{e.preventDefault();const r=$('#urole').value;users.push([$('#uname').value,r==='Client'?'Client A':'',r]);portal()});
+document.addEventListener('change',e=>{if(e.target.dataset.task){tasks[e.target.dataset.task][2]=e.target.checked}});
 const vars=[['Revenue',200000,224000,'Revenue is $24,000 (12.0%) above budget, driven by higher service volume. Confirm whether any of it is one-time.'],['Cost of goods sold',90000,104000,'COGS is $14,000 (15.6%) above budget. It grew faster than revenue, so review supplier pricing and overtime.'],['Operating expenses',60000,55500,'Operating expenses are $4,500 (7.5%) below budget, mainly from deferred hiring. Expect it to reverse.']];
 const ok=new Set();
 function count(){$('#approved').textContent=`${ok.size} of ${vars.length} comments approved. ${ok.size===vars.length?'Package ready for CFO review.':'Nothing reaches the client until each one is approved.'}`}
 $('#lines').innerHTML=vars.map((v,i)=>`<div class="card"><h3>${v[0]}</h3><div class="muted">Budget ${money(v[1])} · Actual ${money(v[2])}</div><div class="row" style="margin-top:8px"><button data-draft="${i}">Draft commentary</button></div><div id="d${i}" hidden style="margin-top:10px"><label for="t${i}">Draft (editable)</label><textarea id="t${i}" rows="3" style="width:100%;font:inherit;padding:8px">${v[3]}</textarea><button data-ok="${i}" aria-pressed="false">Approve</button></div></div>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
  if(s.view){['dash','var','inv'].forEach(v=>$('#'+v).hidden=v!==s.view);document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-pressed',n===b))}
- if(s.f){filter=s.f;dash()} if(s.c){picked=s.c;dash()}
+ if(s.role){role=s.role;page='Overview';tab='Dashboard';portal()} if(s.go){page=s.go;portal()} if(s.f){status=s.f;portal()} if(s.c){cur=+s.c;page='Client';tab='Dashboard';portal()} if(s.tab){tab=s.tab;portal()} if(s.sync){synced='just now';portal()}
  if(s.draft)$('#d'+s.draft).hidden=false;
  if(s.ok){ok.add(s.ok);b.textContent='Approved';b.setAttribute('aria-pressed','true');count()}
 });
 document.addEventListener('input',e=>{const i=e.target.id.slice(1);if(e.target.tagName==='TEXTAREA'&&ok.delete(i)){const b=$(`[data-ok="${i}"]`);b.textContent='Approve';b.setAttribute('aria-pressed','false');count()}});
 $('#run').onclick=()=>{const t=performance.now();$('#invoices').innerHTML=Array.from({length:32},(_,i)=>`<tr><td>INV-${1001+i}</td><td>Demo customer ${i%8+1}</td><td>${money(450+(i*737)%4200)}</td><td><span class="tag good">Drafted</span></td></tr>`).join('');$('#invcard').hidden=false;$('#progress').textContent=`32 invoices and emails drafted in ${((performance.now()-t)/1000).toFixed(3)} s (simulation)`};
-dash();count();
+portal();count();
 </script>
 </body>
 </html>
